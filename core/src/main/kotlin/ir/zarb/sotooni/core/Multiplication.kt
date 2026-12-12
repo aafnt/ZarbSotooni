@@ -10,7 +10,6 @@ data class Question(val a: Int, val b: Int) {
 /** digits[0] یکان است. کلید carries شماره ستون (ارزش مکانی) است. */
 data class Line(val id: String, val value: Long, val digits: List<Int>, val carries: Map<Int, Int>) {
     fun digitKey(col: Int) = "$id:d:$col"
-    fun carryKey(col: Int) = "$id:c:$col"
 }
 
 data class Solution(val question: Question, val partials: List<Line>, val total: Line?) {

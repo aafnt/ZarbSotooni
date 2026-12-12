@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
@@ -75,26 +76,21 @@ fun ResultScreen(session: Session, onHome: () -> Unit) {
                 val solution = solve(session.questions[i])
                 var showSolution by remember { mutableStateOf(false) }
                 Text(
-                    "سؤال ${fa(i + 1)}:  ⁦${fa(solution.question.a)} × ${fa(solution.question.b)}⁩",
-                    fontSize = 28.sp
+                    "سؤال ${fa(i + 1)}:  \u2066${fa(solution.question.a)} × ${fa(solution.question.b)}\u2069" +
+                        "  —  " + label(gradeQuestion(solution, session.answers[i])),
+                    fontSize = 24.sp
                 )
-                Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(vertical = 8.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally) {
-                    MultiplicationGrid(
-                        solution, session.answers[i],
-                        if (showSolution) GridMode.SOLUTION else GridMode.REVIEW
-                    )
-                    Text(
-                        "وضعیت: " + label(gradeQuestion(solution, session.answers[i])),
-                        fontSize = 24.sp, modifier = Modifier.padding(12.dp)
-                    )
-                }
-                TextButton({ showSolution = !showSolution }) {
-                    Text(if (showSolution) "پاسخ من" else "نمایش پاسخ صحیح", fontSize = 22.sp)
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                WorkArea(
+                    solution, session.answers[i],
+                    if (showSolution) GridMode.SOLUTION else GridMode.REVIEW,
+                    session.scratch[i], Modifier.weight(1f).fillMaxWidth()
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                     BigButton("قبلی", enabled = i > 0) { page = i - 1 }
-                    BigButton("فهرست") { page = -1 }
+                    TextButton({ page = -1 }) { Text("فهرست", fontSize = 20.sp) }
+                    TextButton({ showSolution = !showSolution }) {
+                        Text(if (showSolution) "پاسخ من" else "پاسخ صحیح", fontSize = 20.sp)
+                    }
                     BigButton("بعدی", enabled = i < session.questions.lastIndex) { page = i + 1 }
                 }
             }
@@ -106,25 +102,36 @@ fun ResultScreen(session: Session, onHome: () -> Unit) {
 private fun Summary(session: Session, onList: () -> Unit, onHome: () -> Unit) {
     val r = remember(session) { report(session) }
     Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
-        Arrangement.spacedBy(12.dp), Alignment.CenterHorizontally
+        Modifier.fillMaxSize(),
+        Arrangement.spacedBy(10.dp, Alignment.CenterVertically), Alignment.CenterHorizontally
     ) {
-        Text("نتیجه امتحان", fontSize = 34.sp)
-        listOf(
-            "سؤالات درست" to fa(r.correct),
-            "سؤالات غلط" to fa(r.wrong),
-            "سؤالات انجام‌نشده" to fa(r.incomplete),
-            "درصد موفقیت" to "${fa(r.percent)}٪",
-            "ردیف‌های صحیح" to fa(r.linesCorrect),
-            "ردیف‌های غلط" to fa(r.linesWrong),
-            "ردیف‌های انجام‌نشده" to fa(r.linesEmpty)
-        ).forEach { (name, value) ->
-            Row(Modifier.widthIn(max = 450.dp).fillMaxWidth()) {
-                Text(name, fontSize = 24.sp, modifier = Modifier.weight(1f))
-                Text(value, fontSize = 28.sp)
-            }
+        Text("نتیجه امتحان", fontSize = 30.sp)
+        Row(horizontalArrangement = Arrangement.spacedBy(48.dp)) {
+            Stats(
+                "سؤالات درست" to fa(r.correct),
+                "سؤالات غلط" to fa(r.wrong),
+                "سؤالات انجام‌نشده" to fa(r.incomplete),
+                "درصد موفقیت" to "${fa(r.percent)}٪"
+            )
+            Stats(
+                "ردیف‌های صحیح" to fa(r.linesCorrect),
+                "ردیف‌های غلط" to fa(r.linesWrong),
+                "ردیف‌های انجام‌نشده" to fa(r.linesEmpty)
+            )
         }
         BigButton("مشاهده پاسخ‌ها", onClick = onList)
         BigButton("بازگشت به صفحه اصلی", onClick = onHome)
+    }
+}
+
+@Composable
+private fun Stats(vararg items: Pair<String, String>) {
+    Column(Modifier.width(260.dp)) {
+        items.forEach { (name, value) ->
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(name, fontSize = 20.sp, modifier = Modifier.weight(1f))
+                Text(value, fontSize = 24.sp)
+            }
+        }
     }
 }

@@ -11,7 +11,6 @@ class CoreTest {
     private fun perfect(s: Solution): Map<String, Int> = buildMap {
         s.lines.forEach { l ->
             l.digits.forEachIndexed { c, d -> put(l.digitKey(c), d) }
-            l.carries.forEach { (c, v) -> put(l.carryKey(c), v) }
         }
     }
 
@@ -45,8 +44,7 @@ class CoreTest {
         val good = perfect(s)
         assertEquals(Status.CORRECT, gradeQuestion(s, good))
         assertEquals(Status.INCOMPLETE, gradeQuestion(s, emptyMap()))
-        assertEquals(Status.INCOMPLETE, gradeQuestion(s, good - "p1:c:2"))
-        assertEquals(Status.WRONG, gradeQuestion(s, good + ("p1:c:2" to 9)))
+        assertEquals(Status.INCOMPLETE, gradeQuestion(s, good - "p1:d:2"))
         // ردیف غلط با وجود جواب نهایی درست
         val badRow = good + ("p0:d:0" to 1)
         assertEquals(Status.WRONG, gradeQuestion(s, badRow))
@@ -64,6 +62,11 @@ class CoreTest {
         perfect(solve(qs[0])).forEach { (k, v) -> s = s.withCell(k, v) }
         s = s.next().withCell("p0:d:0", 3).withCell("p0:d:0", null).withCell("p0:d:0", 1)
         assertEquals(s, Codec.decodeSession(Codec.encodeSession(s)))
+        s = s.withStroke(listOf(Point(-1.234f, 0.5f), Point(2f, 3f))).withStroke(listOf(Point(1f, 1f)))
+        assertEquals(Point(-1.23f, 0.5f), s.scratch[1][0][0])
+        assertEquals(s, Codec.decodeSession(Codec.encodeSession(s)))
+        assertEquals(1, s.undoStroke().scratch[1].size)
+        assertEquals(0, s.clearScratch().scratch[1].size)
         while (!s.finished) s = s.next()
         val r = report(s)
         assertEquals(listOf(1, 1, 18, 5), listOf(r.correct, r.wrong, r.incomplete, r.percent))

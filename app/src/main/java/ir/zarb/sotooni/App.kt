@@ -53,7 +53,10 @@ fun App(store: Store) {
         store.session = s
     }
 
-    MaterialTheme(colorScheme = lightColorScheme(primary = Color(0xFF3F6FB5))) {
+    MaterialTheme(
+        colorScheme = lightColorScheme(primary = Color(0xFF3F6FB5)),
+        typography = vazirTypography
+    ) {
         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
             val background = backgrounds.getOrElse(color) { backgrounds[0] }.second
             Box(Modifier.fillMaxSize().background(background).safeDrawingPadding()) {

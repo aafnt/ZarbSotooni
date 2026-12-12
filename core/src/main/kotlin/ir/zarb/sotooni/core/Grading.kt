@@ -23,9 +23,9 @@ fun markLine(line: Line, answers: Answers): Mark {
 }
 
 fun gradeQuestion(solution: Solution, answers: Answers): Status {
+    // نقلی‌ها در چرک‌نویس نوشته می‌شوند و نمره ندارند
     val marks = solution.lines.flatMap { line ->
-        line.digits.indices.map { markCell(answers[line.digitKey(it)], line.digits[it]) } +
-            line.carries.map { (col, v) -> markCell(answers[line.carryKey(col)], v) }
+        line.digits.indices.map { markCell(answers[line.digitKey(it)], line.digits[it]) }
     }
     return when {
         Mark.WRONG in marks -> Status.WRONG

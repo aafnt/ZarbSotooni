@@ -10,8 +10,8 @@ android {
         applicationId = "ir.zarb.sotooni"
         minSdk = 24
         targetSdk = 35
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = 2
+        versionName = "1.1"
     }
     buildFeatures { compose = true }
     compileOptions {
@@ -26,3 +26,20 @@ dependencies {
     implementation("androidx.compose.material3:material3")
     implementation("androidx.activity:activity-compose:1.9.3")
 }
+
+// فونت وزیرمتن (مجوز OFL) فقط هنگام ساخت دانلود و داخل APK قرار می‌گیرد؛ برنامه آفلاین می‌ماند.
+val downloadFonts by tasks.registering {
+    val dir = file("src/main/res/font")
+    doLast {
+        dir.mkdirs()
+        listOf("Regular", "Bold").forEach { weight ->
+            val target = dir.resolve("vazirmatn_${weight.lowercase()}.ttf")
+            if (!target.exists()) {
+                val url = "https://raw.githubusercontent.com/rastikerdar/vazirmatn/v33.003/fonts/ttf/Vazirmatn-$weight.ttf"
+                val bytes = uri(url).toURL().readBytes()
+                target.writeBytes(bytes)
+            }
+        }
+    }
+}
+tasks.named("preBuild") { dependsOn(downloadFonts) }
