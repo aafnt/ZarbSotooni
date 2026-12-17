@@ -41,8 +41,9 @@ private val backgrounds = listOf(
 )
 
 @Composable
-fun App(store: Store) {
+fun App(store: Store, active: Boolean) {
     var color by remember { mutableIntStateOf(store.color) }
+    var padColor by remember { mutableIntStateOf(store.keypadColor) }
     var questions by remember { mutableStateOf(store.questions) }
     var session by remember { mutableStateOf(store.session) }
     // پس از خروج ناخواسته، امتحان یا نتیجه دوباره نمایش داده می‌شود
@@ -75,7 +76,7 @@ fun App(store: Store) {
                     )
                     screen == "exam" && current != null && !current.finished -> {
                         BackHandler { screen = "home" }
-                        ExamScreen(current) { update(it) }
+                        ExamScreen(current, active, keypadThemes.getOrElse(padColor) { keypadThemes[0] }.second) { update(it) }
                     }
                     screen == "exam" && current != null -> {
                         val goHome = { update(null); screen = "home" }
@@ -83,7 +84,9 @@ fun App(store: Store) {
                     }
                     else -> HomeScreen(
                         canStart = questions.isNotEmpty(),
+                        keypadColor = padColor,
                         onColor = { color = it; store.color = it },
+                        onKeypadColor = { padColor = it; store.keypadColor = it },
                         onCreate = { screen = "create" },
                         onStart = {
                             if (session?.finished != false) update(Session(questions))
@@ -97,32 +100,48 @@ fun App(store: Store) {
 }
 
 @Composable
-private fun HomeScreen(canStart: Boolean, onColor: (Int) -> Unit, onCreate: () -> Unit, onStart: () -> Unit) {
+private fun HomeScreen(
+    canStart: Boolean, keypadColor: Int,
+    onColor: (Int) -> Unit, onKeypadColor: (Int) -> Unit, onCreate: () -> Unit, onStart: () -> Unit
+) {
     var menu by remember { mutableStateOf(false) }
-    var colors by remember { mutableStateOf(false) }
+    var page by remember { mutableStateOf("") }   // "": منوی اصلی، bg: رنگ پس‌زمینه، pad: رنگ صفحه‌کلید
     Box(Modifier.fillMaxSize().padding(16.dp)) {
         Box(Modifier.align(Alignment.TopStart)) {
-            TextButton({ menu = true; colors = false }) { Text("☰", fontSize = 36.sp) }
+            TextButton({ menu = true; page = "" }) { Text("☰", fontSize = 36.sp) }
             DropdownMenu(menu, { menu = false }) {
-                if (!colors) {
-                    MenuItem("انتخاب رنگ پس‌زمینه") { colors = true }
-                    MenuItem("ایجاد امتحان") { menu = false; onCreate() }
-                    MenuItem("شروع امتحان", canStart) { menu = false; onStart() }
-                } else {
-                    backgrounds.forEachIndexed { i, (name, value) ->
-                        DropdownMenuItem(
-                            text = { Text(name, fontSize = 22.sp) },
-                            leadingIcon = {
-                                Box(Modifier.size(32.dp).background(Color.Gray, CircleShape).padding(1.dp)
-                                    .background(value, CircleShape))
-                            },
-                            onClick = { onColor(i) }
-                        )
+                when (page) {
+                    "" -> {
+                        MenuItem("انتخاب رنگ پس‌زمینه") { page = "bg" }
+                        MenuItem("رنگ صفحه‌کلید") { page = "pad" }
+                        MenuItem("ایجاد امتحان") { menu = false; onCreate() }
+                        MenuItem("شروع امتحان", canStart) { menu = false; onStart() }
+                    }
+                    "bg" -> {
+                        backgrounds.forEachIndexed { i, (name, value) -> Swatch(name, value) { onColor(i) } }
+                        MenuItem("بازگشت") { page = "" }
+                    }
+                    else -> {
+                        keypadThemes.forEachIndexed { i, (name, value) ->
+                            Swatch(if (i == keypadColor) "$name ✓" else name, value) { onKeypadColor(i) }
+                        }
+                        MenuItem("بازگشت") { page = "" }
                     }
                 }
             }
         }
     }
+}
+
+@Composable
+private fun Swatch(name: String, value: Color, onClick: () -> Unit) {
+    DropdownMenuItem(
+        text = { Text(name, fontSize = 22.sp) },
+        leadingIcon = {
+            Box(Modifier.size(32.dp).background(Color.Gray, CircleShape).padding(1.dp).background(value, CircleShape))
+        },
+        onClick = onClick
+    )
 }
 
 @Composable

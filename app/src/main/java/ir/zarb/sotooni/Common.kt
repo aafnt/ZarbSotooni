@@ -1,5 +1,7 @@
 package ir.zarb.sotooni
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.Font
@@ -37,9 +39,41 @@ import androidx.compose.ui.unit.sp
 fun fa(value: Any): String = value.toString().map { if (it in '0'..'9') '۰' + (it - '0') else it }.joinToString("")
 
 @Composable
-fun BigButton(text: String, modifier: Modifier = Modifier, enabled: Boolean = true, onClick: () -> Unit) {
-    Button(onClick, modifier, enabled) {
+fun BigButton(
+    text: String, modifier: Modifier = Modifier, enabled: Boolean = true,
+    color: Color = ButtonBlue, onClick: () -> Unit
+) {
+    Button(
+        onClick, modifier, enabled,
+        shape = RoundedCornerShape(50),
+        colors = ButtonDefaults.buttonColors(containerColor = color)
+    ) {
         Text(text, fontSize = 22.sp, modifier = Modifier.padding(horizontal = 24.dp, vertical = 6.dp))
+    }
+}
+
+val ButtonBlue = Color(0xFF3F6FB5)
+val GreenButton = Color(0xFF43A047)
+val OrangeButton = Color(0xFFFB8C00)
+
+/** تم‌های رنگی صفحه‌کلید مجازی */
+val keypadThemes = listOf(
+    "آبی" to Color(0xFF3F6FB5),
+    "سبز" to Color(0xFF43A047),
+    "نارنجی" to Color(0xFFFB8C00),
+    "بنفش" to Color(0xFF8E24AA),
+    "صورتی" to Color(0xFFEC407A),
+    "فیروزه‌ای" to Color(0xFF00ACC1)
+)
+
+fun fmtTime(ms: Long): String {
+    val s = (ms + 500) / 1000
+    val m = s / 60
+    val r = s % 60
+    return when {
+        m == 0L -> "${fa(r)} ثانیه"
+        r == 0L -> "${fa(m)} دقیقه"
+        else -> "${fa(m)} دقیقه و ${fa(r)} ثانیه"
     }
 }
 
@@ -62,11 +96,11 @@ val vazirTypography = Typography().run {
 /** صفحه‌کلید عددی شناور: با نوار بالا جابه‌جا و با ✕ بسته می‌شود. */
 @Composable
 fun FloatingKeypad(
-    modifier: Modifier, onDrag: (Offset) -> Unit, onClose: () -> Unit, onDigit: (Int) -> Unit
+    modifier: Modifier, color: Color, onDrag: (Offset) -> Unit, onClose: () -> Unit, onDigit: (Int) -> Unit
 ) {
     val drag by rememberUpdatedState(onDrag)
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-        Surface(modifier.width(180.dp), RoundedCornerShape(14.dp), shadowElevation = 8.dp) {
+        Surface(modifier.width(180.dp), RoundedCornerShape(18.dp), shadowElevation = 8.dp, border = BorderStroke(3.dp, color)) {
             Column(
                 Modifier.padding(6.dp), Arrangement.spacedBy(4.dp), Alignment.CenterHorizontally
             ) {
@@ -76,7 +110,7 @@ fun FloatingKeypad(
                             detectDragGestures { change, amount -> change.consume(); drag(amount) }
                         },
                         Alignment.Center
-                    ) { Text("☰", fontSize = 20.sp, color = Color.Gray) }
+                    ) { Text("☰", fontSize = 20.sp, color = color) }
                     TextButton(onClose, Modifier.size(44.dp, 36.dp), contentPadding = PaddingValues(0.dp)) {
                         Text("✕", fontSize = 20.sp)
                     }
@@ -86,7 +120,8 @@ fun FloatingKeypad(
                         row.forEach { d ->
                             Button(
                                 { onDigit(d) }, Modifier.size(52.dp, 44.dp),
-                                shape = RoundedCornerShape(10.dp), contentPadding = PaddingValues(0.dp)
+                                shape = RoundedCornerShape(16.dp), contentPadding = PaddingValues(0.dp),
+                                colors = ButtonDefaults.buttonColors(containerColor = color)
                             ) { Text(fa(d), fontSize = 24.sp) }
                         }
                     }

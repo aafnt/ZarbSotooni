@@ -64,6 +64,9 @@ fun ResultScreen(session: Session, onHome: () -> Unit) {
                         Row(Modifier.fillMaxWidth().clickable { page = i }.padding(16.dp)) {
                             Text("${fa(i + 1)}.  ⁦${fa(q.a)} × ${fa(q.b)}⁩", fontSize = 26.sp,
                                 modifier = Modifier.weight(1f))
+                            Text(fmtTime(session.durations[i]), fontSize = 20.sp,
+                                color = androidx.compose.ui.graphics.Color.Gray,
+                                modifier = Modifier.padding(horizontal = 16.dp))
                             Text(label(gradeQuestion(solve(q), session.answers[i])), fontSize = 22.sp)
                         }
                         HorizontalDivider()
@@ -77,7 +80,8 @@ fun ResultScreen(session: Session, onHome: () -> Unit) {
                 var showSolution by remember { mutableStateOf(false) }
                 Text(
                     "سؤال ${fa(i + 1)}:  \u2066${fa(solution.question.a)} × ${fa(solution.question.b)}\u2069" +
-                        "  —  " + label(gradeQuestion(solution, session.answers[i])),
+                        "  —  " + label(gradeQuestion(solution, session.answers[i])) +
+                        "  —  " + fmtTime(session.durations[i]),
                     fontSize = 24.sp
                 )
                 WorkArea(
@@ -106,6 +110,19 @@ private fun Summary(session: Session, onList: () -> Unit, onHome: () -> Unit) {
         Arrangement.spacedBy(10.dp, Alignment.CenterVertically), Alignment.CenterHorizontally
     ) {
         Text("نتیجه امتحان", fontSize = 30.sp)
+        Text(
+            "★".repeat(r.stars) + "☆".repeat(3 - r.stars), fontSize = 40.sp,
+            color = androidx.compose.ui.graphics.Color(0xFFFFB300)
+        )
+        Text(
+            when (r.stars) {
+                3 -> "آفرین! عالی بود!"
+                2 -> "خیلی خوب بود، ادامه بده!"
+                1 -> "تلاش خوبی بود، دوباره امتحان کن!"
+                else -> "اشکالی نداره، با تمرین بهتر می‌شی!"
+            },
+            fontSize = 24.sp
+        )
         Row(horizontalArrangement = Arrangement.spacedBy(48.dp)) {
             Stats(
                 "سؤالات درست" to fa(r.correct),
@@ -116,10 +133,11 @@ private fun Summary(session: Session, onList: () -> Unit, onHome: () -> Unit) {
             Stats(
                 "ردیف‌های صحیح" to fa(r.linesCorrect),
                 "ردیف‌های غلط" to fa(r.linesWrong),
-                "ردیف‌های انجام‌نشده" to fa(r.linesEmpty)
+                "ردیف‌های انجام‌نشده" to fa(r.linesEmpty),
+                "زمان کل" to fmtTime(session.durations.sum())
             )
         }
-        BigButton("مشاهده پاسخ‌ها", onClick = onList)
+        BigButton("مشاهده پاسخ‌ها", color = GreenButton, onClick = onList)
         BigButton("بازگشت به صفحه اصلی", onClick = onHome)
     }
 }

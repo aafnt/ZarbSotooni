@@ -11,7 +11,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
@@ -31,12 +37,25 @@ import androidx.compose.ui.unit.sp
 import ir.zarb.sotooni.core.Session
 import ir.zarb.sotooni.core.solve
 import kotlin.math.roundToInt
+import kotlinx.coroutines.delay
 
 private const val DOUBLE_TAP_MS = 350L
 
 @Composable
-fun ExamScreen(session: Session, onChange: (Session) -> Unit) {
+fun ExamScreen(session: Session, active: Boolean, keypadColor: Color, onChange: (Session) -> Unit) {
     val latest by rememberUpdatedState(session)
+    // از نمایش سؤال تا زدن «بعدی»؛ با خروج از برنامه متوقف می‌شود
+    LaunchedEffect(session.index, active) {
+        if (active) {
+            var last = SystemClock.elapsedRealtime()
+            while (true) {
+                delay(1000)
+                val now = SystemClock.elapsedRealtime()
+                onChange(latest.withTime(now - last))
+                last = now
+            }
+        }
+    }
     var selected by remember { mutableStateOf<String?>(null) }
     var lastTap by remember { mutableLongStateOf(0L) }
     // جای صفحه‌کلید (پیکسل)؛ منفی یعنی جای پیش‌فرض: پایین چپ
@@ -51,6 +70,17 @@ fun ExamScreen(session: Session, onChange: (Session) -> Unit) {
         val y = if (padY < 0) maxY else padY.coerceAtMost(maxY)
 
         Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+                Arrangement.spacedBy(12.dp), Alignment.CenterVertically
+            ) {
+                LinearProgressIndicator(
+                    progress = { (session.index + 1f) / session.questions.size },
+                    modifier = Modifier.weight(1f).height(12.dp).clip(RoundedCornerShape(50)),
+                    color = GreenButton, trackColor = Color(0x22000000)
+                )
+                Text("${fa(session.index + 1)} از ${fa(session.questions.size)}", fontSize = 18.sp)
+            }
             val area = Modifier.weight(1f).fillMaxWidth()
             key(session.index) {
                 val solution = remember { solve(session.questions[session.index]) }
@@ -78,8 +108,10 @@ fun ExamScreen(session: Session, onChange: (Session) -> Unit) {
                 TextButton({ onChange(latest.clearScratch()) }, enabled = hasInk) {
                     Text("پاک کردن دست‌نوشته", fontSize = 20.sp)
                 }
+                val last = session.index == session.questions.lastIndex
                 BigButton(
-                    if (session.index == session.questions.lastIndex) "اتمام امتحان" else "بعدی"
+                    if (last) "اتمام امتحان" else "بعدی",
+                    color = if (last) OrangeButton else GreenButton
                 ) {
                     selected = null
                     onChange(latest.next())
@@ -90,6 +122,7 @@ fun ExamScreen(session: Session, onChange: (Session) -> Unit) {
         if (selected != null) FloatingKeypad(
             Modifier.align(AbsoluteAlignment.TopLeft)
                 .absoluteOffset { IntOffset(x.roundToInt(), y.roundToInt()) },
+            color = keypadColor,
             onDrag = {
                 val fromX = if (padX < 0) 0f else padX.coerceAtMost(maxX)
                 val fromY = if (padY < 0) maxY else padY.coerceAtMost(maxY)

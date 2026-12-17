@@ -40,6 +40,13 @@ data class Report(
 ) {
     val total: Int get() = correct + wrong + incomplete
     val percent: Int get() = if (total == 0) 0 else (correct * 100 + total / 2) / total
+    /** ۰ تا ۳ ستاره بر اساس درصد موفقیت */
+    val stars: Int get() = when {
+        percent >= 90 -> 3
+        percent >= 60 -> 2
+        percent >= 30 -> 1
+        else -> 0
+    }
 }
 
 fun report(session: Session): Report {

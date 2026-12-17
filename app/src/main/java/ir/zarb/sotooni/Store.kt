@@ -13,6 +13,10 @@ class Store(context: Context) {
         get() = prefs.getInt("color", 0)
         set(v) = prefs.edit().putInt("color", v).apply()
 
+    var keypadColor: Int
+        get() = prefs.getInt("keypad", 0)
+        set(v) = prefs.edit().putInt("keypad", v).apply()
+
     var questions: List<Question>
         get() = Codec.decodeQuestions(prefs.getString("questions", "").orEmpty())
         set(v) = prefs.edit().putString("questions", Codec.encodeQuestions(v)).apply()

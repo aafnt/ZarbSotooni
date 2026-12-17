@@ -34,9 +34,21 @@ class CoreTest {
 
     @Test fun singleDigitAndZero() {
         assertNull(solve(Question(7, 8)).total)
-        assertEquals(listOf(0), solve(Question(64, 30)).partials[0].digits)
-        assertEquals(listOf(0, 0), solve(Question(5, 100)).partials[1].digits)
+        assertEquals(listOf(0, 2, 9, 1), solve(Question(64, 30)).partials[0].digits)
+        assertEquals(listOf(0, 0, 5), solve(Question(5, 100)).partials[0].digits)
+        assertEquals(listOf(0), solve(Question(5, 0)).partials[0].digits)
         assertEquals(0L, solve(Question(0, 1234)).total!!.value)
+    }
+
+    @Test fun zerosInMultiplierSkipRows() {
+        assertEquals(listOf(1356L, 90400L), values(452, 203))
+        assertEquals(91756L, solve(Question(452, 203)).total!!.value)
+        assertEquals(listOf(3L * 632, 20L * 632, 600L * 632).size, values(632, 623).size)
+        assertEquals(listOf(3L, 90L * 1, 800L, 4000L), values(1, 4893))
+        assertEquals(listOf(2L * 632, 30L * 632, 600L * 632), values(632, 632))
+        assertEquals(1, values(452, 200).size)
+        assertNull(solve(Question(452, 200)).total)
+        assertEquals(listOf(5L, 7000L), values(1, 7005))
     }
 
     @Test fun grading() {
@@ -65,11 +77,15 @@ class CoreTest {
         s = s.withStroke(listOf(Point(-1.234f, 0.5f), Point(2f, 3f))).withStroke(listOf(Point(1f, 1f)))
         assertEquals(Point(-1.23f, 0.5f), s.scratch[1][0][0])
         assertEquals(s, Codec.decodeSession(Codec.encodeSession(s)))
+        s = s.withTime(1500).withTime(500)
+        assertEquals(listOf(0L, 2000L), s.durations.take(2))
+        assertEquals(s, Codec.decodeSession(Codec.encodeSession(s)))
         assertEquals(1, s.undoStroke().scratch[1].size)
         assertEquals(0, s.clearScratch().scratch[1].size)
         while (!s.finished) s = s.next()
         val r = report(s)
         assertEquals(listOf(1, 1, 18, 5), listOf(r.correct, r.wrong, r.incomplete, r.percent))
+        assertEquals(0, r.stars)
         assertEquals(60, r.linesCorrect + r.linesWrong + r.linesEmpty)
         assertEquals(s, s.withCell("p0:d:0", 5))   // پس از پایان تغییر نمی‌کند
         assertNull(Codec.decodeSession("خراب"))

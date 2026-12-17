@@ -11,8 +11,14 @@ data class Session(
     val answers: List<Answers> = questions.map { emptyMap() },
     val index: Int = 0,
     val finished: Boolean = false,
-    val scratch: List<List<Stroke>> = questions.map { emptyList() }
+    val scratch: List<List<Stroke>> = questions.map { emptyList() },
+    /** زمان صرف‌شده برای هر سؤال، به میلی‌ثانیه */
+    val durations: List<Long> = questions.map { 0L }
 ) {
+    fun withTime(ms: Long): Session =
+        if (finished || ms <= 0) this
+        else copy(durations = durations.mapIndexed { i, d -> if (i == index) d + ms else d })
+
     fun withStroke(stroke: Stroke): Session = editScratch {
         it + listOf(stroke.map { p -> Point(round2(p.x), round2(p.y)) })
     }
@@ -53,12 +59,13 @@ object Codec {
         s.answers.joinToString("|") { a -> a.entries.joinToString(",") { "${it.key}=${it.value}" } },
         s.scratch.joinToString("|") { strokes ->
             strokes.joinToString(";") { stroke -> stroke.joinToString(" ") { "${it.x},${it.y}" } }
-        }
+        },
+        s.durations.joinToString(",")
     ).joinToString("\n")
 
     fun decodeSession(text: String): Session? {
         val parts = text.split("\n")
-        if (parts.size !in 4..5) return null
+        if (parts.size !in 4..6) return null
         val questions = decodeQuestions(parts[0])
         if (questions.isEmpty()) return null
         val groups = parts[3].split("|")
@@ -81,6 +88,9 @@ object Codec {
                 }.ifEmpty { null }
             }
         }
-        return Session(questions, answers, index, parts[2] == "1", scratch)
+        val durations = questions.indices.map { i ->
+            parts.getOrElse(5) { "" }.split(",").getOrNull(i)?.toLongOrNull()?.coerceAtLeast(0) ?: 0L
+        }
+        return Session(questions, answers, index, parts[2] == "1", scratch, durations)
     }
 }

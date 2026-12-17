@@ -61,7 +61,10 @@ private val Red = Color(0xFFFFCDD2)
 private val Gray = Color(0xFFDDDDDD)
 private val Ink = Color(0xFF222222)
 private val Blue = Color(0xFF1565C0)
-private val PenColor = Color(0xFF37474F)
+private val rowTints = listOf(Color(0xFFBBDEFB), Color(0xFFFFE0B2), Color(0xFFE1BEE7), Color(0xFFB2EBF2))
+private val totalTint = Color(0xFFFFF59D)
+private val PenColor = Color(0xFF0A2A9C)   // آبی پررنگ خودکار
+private val Hint = Color(0xFF2E7D32)       // پاسخ صحیح نمایشی
 
 // ارتفاع‌ها بر حسب اندازه خانه
 private const val GAP = 0.5f      // فضای خالی برای نوشتن دستی نقلی‌ها
@@ -177,11 +180,11 @@ private fun Grid(
         Rule(width, cell)
         solution.partials.forEachIndexed { i, line ->
             val sign = if (i > 0 && i == solution.partials.lastIndex) "+" else ""
-            LineRows(line, sign, columns, cell, answers, mode, selected, onTap)
+            LineRows(line, sign, columns, cell, answers, mode, selected, rowTints[i % rowTints.size], onTap)
         }
         solution.total?.let {
             Rule(width, cell)
-            LineRows(it, "", columns, cell, answers, mode, selected, onTap)
+            LineRows(it, "", columns, cell, answers, mode, selected, totalTint, onTap)
         }
     }
 }
@@ -218,13 +221,13 @@ private fun Label(text: String, width: Dp, height: Dp, scale: Float, color: Colo
 @Composable
 private fun LineRows(
     line: Line, sign: String, columns: Int, cell: Dp, answers: Answers,
-    mode: GridMode, selected: String?, onTap: (String) -> Unit
+    mode: GridMode, selected: String?, tint: Color, onTap: (String) -> Unit
 ) {
     // فاصله خالی؛ فقط در «پاسخ صحیح» نقلی‌ها در آن نشان داده می‌شوند
     Row(Modifier.height(cell * GAP)) {
         Box(Modifier.width(cell))
         if (mode == GridMode.SOLUTION) for (col in columns - 1 downTo 0) {
-            Label(line.carries[col]?.let { fa(it) } ?: "", cell, cell * GAP, 0.8f, Blue)
+            Label(line.carries[col]?.let { fa(it) } ?: "", cell, cell * GAP, 0.8f, Hint)
         }
     }
     Row {
@@ -233,7 +236,7 @@ private fun LineRows(
             Box(Modifier.size(cell), Alignment.Center) {
                 line.digits.getOrNull(col)?.let {
                     val key = line.digitKey(col)
-                    Cell(answers[key], it, cell * 0.9f, mode, key == selected) { onTap(key) }
+                    Cell(answers[key], it, cell * 0.9f, mode, key == selected, tint) { onTap(key) }
                 }
             }
         }
@@ -241,7 +244,7 @@ private fun LineRows(
         if (mode == GridMode.REVIEW && markLine(line, answers) != Mark.CORRECT) {
             Box(Modifier.size(cell * SIDE, cell), Alignment.Center) {
                 val size = with(LocalDensity.current) { (cell * 0.5f).toSp() }
-                Text("✓ ${fa(line.value)}", fontSize = size, lineHeight = size, color = Blue,
+                Text("✓ ${fa(line.value)}", fontSize = size, lineHeight = size, color = Hint,
                     fontFamily = vazir, maxLines = 1, softWrap = false)
             }
         }
@@ -250,10 +253,10 @@ private fun LineRows(
 
 @Composable
 private fun Cell(
-    entered: Int?, expected: Int, size: Dp, mode: GridMode, selected: Boolean, onClick: () -> Unit
+    entered: Int?, expected: Int, size: Dp, mode: GridMode, selected: Boolean, tint: Color, onClick: () -> Unit
 ) {
     val fill = when (mode) {
-        GridMode.EXAM -> Color.White
+        GridMode.EXAM -> tint
         GridMode.SOLUTION -> Green
         GridMode.REVIEW -> when (markCell(entered, expected)) {
             Mark.CORRECT -> Green
@@ -261,7 +264,7 @@ private fun Cell(
             Mark.EMPTY -> Gray
         }
     }
-    val shape = RoundedCornerShape(size * 0.12f)
+    val shape = RoundedCornerShape(size * 0.25f)
     var modifier = Modifier.size(size)
         .background(fill, shape)
         .border(if (selected) 4.dp else 1.5.dp, if (selected) Blue else Color(0xFF777777), shape)
@@ -271,7 +274,8 @@ private fun Cell(
     val font = with(LocalDensity.current) { (size * 0.6f).toSp() }
     Box(modifier, Alignment.Center) {
         if (shown != null) {
-            Text(fa(shown), fontSize = font, lineHeight = font, color = Ink,
+            Text(fa(shown), fontSize = font, lineHeight = font,
+                color = if (mode == GridMode.SOLUTION) Ink else PenColor,
                 fontFamily = vazir, fontWeight = FontWeight.Bold)
         }
     }

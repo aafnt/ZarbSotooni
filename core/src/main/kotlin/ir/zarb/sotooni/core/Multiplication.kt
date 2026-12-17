@@ -27,7 +27,11 @@ private fun digitsOf(n: Long): List<Int> = n.toString().reversed().map { it - '0
 
 fun solve(q: Question): Solution {
     val top = digitsOf(q.a.toLong())
-    val partials = digitsOf(q.b.toLong()).mapIndexed { shift, d ->
+    val bDigits = digitsOf(q.b.toLong())
+    // برای رقم صفر ضرب‌کننده ردیف ساخته نمی‌شود (مگر خود عدد صفر باشد)
+    val shifts = bDigits.indices.filter { bDigits[it] != 0 }.ifEmpty { listOf(0) }
+    val partials = shifts.map { shift ->
+        val d = bDigits[shift]
         val value = q.a.toLong() * d * pow10(shift)
         // ضرب در صفر: صفرهای مکانی به‌اضافه یک صفر
         val digits = if (value == 0L) List(shift + 1) { 0 } else digitsOf(value)
